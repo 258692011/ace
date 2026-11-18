@@ -1,0 +1,40 @@
+name: Sync upstream
+
+# 定时把 ajaxorg/ace 的最新提交同步到本 fork
+on:
+  schedule:
+    # 每 6 小时检查一次（GitHub 的定时任务不保证准点，可能延迟）
+    - cron: "0 */6 * * *"
+  # 也可以在 Actions 页面手动点一下立即运行
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    # 只在自己的 fork 上运行，避免在别人的仓库里跑
+    if: github.repository == '258692011/ace'
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Merge upstream master
+        run: |
+          set -e
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/ajaxorg/ace.git || true
+          git fetch upstream master
+          # 上游没有新提交就直接退出，不产生空提交
+          if git merge-base --is-ancestor upstream/master HEAD; then
+            echo "已是最新，无需同步"
+            exit 0
+          fi
+          git merge --no-edit upstream/master
+          git push origin master
