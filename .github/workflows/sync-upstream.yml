@@ -26,6 +26,8 @@ jobs:
         with:
           ref: master
           fetch-depth: 0
+          # 用带 workflow 权限的令牌，否则同步改动到 .github/workflows 会被拒
+          token: ${{ secrets.SYNC_TOKEN }}
 
       - name: Merge upstream master
         run: |
