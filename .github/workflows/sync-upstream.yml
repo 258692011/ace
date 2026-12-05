@@ -1,15 +1,19 @@
 name: Sync upstream
 
-# 定时把 ajaxorg/ace 的最新提交同步到本 fork
+# 每小时把 ajaxorg/ace 的最新提交同步到本 fork
 on:
   schedule:
-    # 每 6 小时检查一次（GitHub 的定时任务不保证准点，可能延迟）
-    - cron: "0 */6 * * *"
-  # 也可以在 Actions 页面手动点一下立即运行
+    # 每小时检查一次（GitHub 定时任务不保证准点，可能延迟几分钟）
+    - cron: "0 * * * *"
+  # 也可在 Actions 页面手动点一下立即运行
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
 
 jobs:
   sync:
@@ -22,14 +26,13 @@ jobs:
         with:
           ref: master
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Merge upstream master
         run: |
           set -e
-          git config user.name  "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git remote add upstream https://github.com/ajaxorg/ace.git || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/ajaxorg/ace.git 2>/dev/null || true
           git fetch upstream master
           # 上游没有新提交就直接退出，不产生空提交
           if git merge-base --is-ancestor upstream/master HEAD; then
